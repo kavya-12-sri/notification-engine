@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔔 Notification Engine Dashboard</title>
+    <style>
+        /* ===== RESET & BASE ===== */
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        h1 { text-align: center; margin-bottom: 20px; font-size: 1.8em; }
+        h2 { margin-bottom: 12px; color: #94a3b8; font-size: 1.1em; text-transform: uppercase; letter-spacing: 1px; }
+        h3 { color: #cbd5e1; margin-bottom: 8px; }
+
+        /* ===== LAYOUT ===== */
+        .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 20px; }
+
+        .card {
+            background: #1e293b;
+            border-radius: 12px;
+            padding: 20px;
+            border: 1px solid #334155;
+        }
+
+        .card-full { grid-column: 1 / -1; }
+
+        /* ===== METRIC CARDS ===== */
+        .metric { text-align: center; }
+        .metric .value { font-size: 2.5em; font-weight: bold; color: #38bdf8; }
+        .metric .label { color: #94a3b8; font-size: 0.9em; }
+
+        .metric.now .value { color: #4ade80; }
+        .metric.later .value { color: #fbbf24; }
+        .metric.never .value { color: #f87171; }
+
+        /* ===== DECISION BARS ===== */
+        .bar-container { margin: 8px 0; }
+        .bar-label { display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.85em; }
+        .bar-bg { background: #334155; border-radius: 6px; height: 24px; overflow: hidden; }
+        .bar-fill { height: 100%; border-radius: 6px; transition: width 0.5s ease; display: flex; align-items: center; padding-left: 8px; font-size: 0.8em; font-weight: bold; }
+        .bar-fill.now { background: linear-gradient(90deg, #22c55e, #4ade80); }
+        .bar-fill.later { background: linear-gradient(90deg, #eab308, #fbbf24); color: #1e293b; }
+        .bar-fill.never { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+        /* ===== TEST FORM ===== */
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; margin-bottom: 4px; color: #94a3b8; font-size: 0.85em; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 8px 12px; border-radius: 8px; border: 1px solid #475569;
+            background: #0f172a; color: #e2e8f0; font-size: 0.95em;
+        }
+        .form-group textarea { height: 60px; resize: vertical; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        button {
+            padding: 10px 24px; border-radius: 8px; border: none; cursor: pointer;
+            font-weight: bold; font-size: 1em; transition: all 0.2s;
+        }
+        .btn-primary { background: #3b82f6; color: white; }
+        .btn-primary:hover { background: #2563eb; transform: translateY(-1px); }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-sm { padding: 6px 14px; font-size: 0.85em; }
+
+        /* ===== RESULT BOX ===== */
+        .result-box {
+            background: #0f172a; border-radius: 8px; padding: 16px;
+            margin-top: 12px; border: 1px solid #334155;
+            max-height: 400px; overflow-y: auto;
+        }
+        .result-box pre { white-space: pre-wrap; word-break: break-word; font-size: 0.85em; color: #a5f3fc; }
+
+        .decision-badge {
+            display: inline-block; padding: 4px 12px; border-radius: 20px;
+            font-weight: bold; font-size: 0.85em; margin: 4px;
+        }
+        .decision-badge.NOW { background: #166534; color: #4ade80; }
+        .decision-badge.LATER { background: #713f12; color: #fbbf24; }
+        .decision-badge.NEVER { background: #7f1d1d; color: #f87171; }
+
+        /* ===== TABLE ===== */
+        .table-container { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85em; }
+        th { background: #334155; padding: 10px; text-align: left; color: #94a3b8; position: sticky; top: 0; }
+        td { padding: 8px 10px; border-bottom: 1px solid #1e293b; }
+        tr:hover { background: #1e293b; }
+
+        /* ===== QUICK TEST BUTTONS ===== */
+        .quick-tests { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+        .quick-test-btn {
+            padding: 6px 14px; border-radius: 20px; border: 1px solid #475569;
+            background: transparent; color: #94a3b8; cursor: pointer;
+            font-size: 0.8em; transition: all 0.2s;
+        }
+        .quick-test-btn:hover { background: #334155; color: #e2e8f0; border-color: #3b82f6; }
+
+        /* ===== STATUS ===== */
+        .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; }
+        .status-dot.up { background: #4ade80; }
+        .status-dot.down { background: #f87171; }
+
+        .refresh-btn { background: none; border: 1px solid #475569; color: #94a3b8; border-radius: 8px; padding: 6px 12px; cursor: pointer; font-size: 0.8em; }
+        .refresh-btn:hover { border-color: #3b82f6; color: #3b82f6; }
+
+        .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+
+<h1>🔔 Notification Prioritization Engine</h1>
+
+<!-- ===== METRICS ROW ===== -->
+<div class="grid" id="metricsGrid">
+    <div class="card metric">
+        <div class="value" id="totalProcessed">0</div>
+        <div class="label">Total Processed</div>
+    </div>
+    <div class="card metric now">
+        <div class="value" id="countNow">0</div>
+        <div class="label">✅ Sent NOW</div>
+    </div>
+    <div class="card metric later">
+        <div class="value" id="countLater">0</div>
+        <div class="label">⏰ Deferred LATER</div>
+    </div>
+    <div class="card metric never">
+        <div class="value" id="countNever">0</div>
+        <div class="label">🚫 Suppressed NEVER</div>
+    </div>
+</div>
+
+<!-- ===== DECISION DISTRIBUTION ===== -->
+<div class="grid">
+    <div class="card">
+        <h2>Decision Distribution</h2>
+        <div class="bar-container">
+            <div class="bar-label"><span>NOW (Send)</span><span id="nowPct">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill now" id="nowBar" style="width: 0%"></div></div>
+        </div>
+        <div class="bar-container">
+            <div class="bar-label"><span>LATER (Defer)</span><span id="laterPct">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill later" id="laterBar" style="width: 0%"></div></div>
+        </div>
+        <div class="bar-container">
+            <div class="bar-label"><span>NEVER (Suppress)</span><span id="neverPct">0%</span></div>
+            <div class="bar-bg"><div class="bar-fill never" id="neverBar" style="width: 0%"></div></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>System Health</h2>
+        <p><span class="status-dot up"></span> API Server: <strong>Running</strong></p>
+        <p><span class="status-dot up"></span> Database: <strong>Connected</strong></p>
+        <p><span class="status-dot up"></span> Rule Engine: <strong id="rulesCount">0 rules loaded</strong></p>
+        <p style="margin-top:12px; color:#94a3b8;">
+            Avg Processing: <strong id="avgProcessing">0</strong> ms
+        </p>
+        <p style="color:#94a3b8;">
+            Uptime: <strong id="uptime">0</strong>
+        </p>
+    </div>
+</div>
+
+<!-- ===== TEST NOTIFICATION ===== -->
+<div class="grid">
+    <div class="card card-full">
+        <h2>🧪 Test a Notification</h2>
+
+        <h3>Quick Tests (click to auto-fill):</h3>
+        <div class="quick-tests">
+            <button class="quick-test-btn" onclick="fillTest('security')">🔐 Security Alert</button>
+            <button class="quick-test-btn" onclick="fillTest('message')">💬 Direct Message</button>
+            <button class="quick-test-btn" onclick="fillTest('promo')">📢 Promotion</button>
+            <button class="quick-test-btn" onclick="fillTest('reminder')">⏰ Reminder</button>
+            <button class="quick-test-btn" onclick="fillTest('payment')">💳 Payment Failure</button>
+            <button class="quick-test-btn" onclick="fillTest('duplicate')">♻️ Duplicate Test</button>
+            <button class="quick-test-btn" onclick="fillTest('expired')">⌛ Expired Event</button>
+            <button class="quick-test-btn" onclick="fillTest('burst')">💥 Burst Test (5x)</button>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>User ID</label>
+                <input type="text" id="userId" value="user_123" />
+            </div>
+            <div class="form-group">
+                <label>Event Type</label>
+                <select id="eventType">
+                    <option value="direct_message">direct_message</option>
+                    <option value="security_alert">security_alert</option>
+                    <option value="two_factor_code">two_factor_code</option>
+                    <option value="payment_failure">payment_failure</option>
+                    <option value="reminder">reminder</option>
+                    <option value="friend_activity">friend_activity</option>
+                    <option value="promotion">promotion</option>
+                    <option value="feature_announcement">feature_announcement</option>
+                    <option value="weekly_digest">weekly_digest</option>
+                    <option value="comment_reply">comment_reply</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Channel</label>
+                <select id="channel">
+                    <option value="push">push</option>
+                    <option value="email">email</option>
+                    <option value="sms">sms</option>
+                    <option value="in_app">in_app</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Priority Hint</label>
+                <select id="priorityHint">
+                    <option value="">Auto-detect</option>
+                    <option value="CRITICAL">CRITICAL</option>
+                    <option value="HIGH">HIGH</option>
+                    <option value="MEDIUM">MEDIUM</option>
+                    <option value="LOW">LOW</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Title</label>
+                <input type="text" id="title" value="Test Notification" />
+            </div>
+            <div class="form-group">
+                <label>Source</label>
+                <input type="text" id="source" value="test_service" />
+            </div>
+        </div>
+        <div class="form-group">
+            <label>Message</label>
+            <textarea id="message">This is a test notification message.</textarea>
+        </div>
+        <div class="form-row">
+            <div class="form-group">
+                <label>Dedupe Key (optional)</label>
+                <input type="text" id="dedupeKey" placeholder="Leave empty for auto-detection" />
+            </div>
+            <div class="form-group">
+                <label>Expires At (optional, Unix timestamp)</label>
+                <input type="text" id="expiresAt" placeholder="Leave empty for no expiry" />
+            </div>
+        </div>
+
+        <button class="btn-primary" onclick="sendNotification()">🚀 Send Notification</button>
+        <button class="btn-danger btn-sm" onclick="clearResult()" style="margin-left:8px;">Clear</button>
+
+        <div class="result-box" id="resultBox" style="display:none;">
+            <pre id="resultContent"></pre>
+        </div>
+    </div>
+</div>
+
+<!-- ===== RECENT DECISIONS ===== -->
+<div class="grid">
+    <div class="card card-full">
+        <div class="header-row">
+            <h2>📋 Recent Decisions</h2>
+            <button class="refresh-btn" onclick="loadRecentDecisions()">🔄 Refresh</button>
+        </div>
+        <div class="table-container" style="max-height:400px; overflow-y:auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>User</th>
+                        <th>Type</th>
+                        <th>Decision</th>
+                        <th>Reason</th>
+                        <th>Priority</th>
+                        <th>Processing</th>
+                    </tr>
+                </thead>
+                <tbody id="decisionsTable">
+                    <tr><td colspan="7" style="text-align:center;color:#64748b;">No decisions yet. Send a test notification above!</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const API = '';
+
+    // ===== QUICK TEST DATA =====
+    const testData = {
+        security: {
+            userId: 'user_123', eventType: 'security_alert', channel: 'push',
+            priorityHint: 'CRITICAL', title: 'Suspicious login detected',
+            message: 'A login was attempted from a new device in Tokyo, Japan.',
+            source: 'security_service', dedupeKey: '', expiresAt: ''
+        },
+        message: {
+            userId: 'user_123', eventType: 'direct_message', channel: 'push',
+            priorityHint: 'HIGH', title: 'New message from Alice',
+            message: 'Hey, are you coming to the meeting today?',
+            source: 'messaging_service', dedupeKey: 'dm_alice_123', expiresAt: ''
+        },
+        promo: {
+            userId: 'user_123', eventType: 'promotion', channel: 'push',
+            priorityHint: 'LOW', title: '50% off premium!',
+            message: 'Upgrade to premium today and save 50%. Limited time offer!',
+            source: 'marketing_service', dedupeKey: '', expiresAt: ''
+        },
+        reminder: {
+            userId: 'user_123', eventType: 'reminder', channel: 'email',
+            priorityHint: 'MEDIUM', title: 'Meeting in 15 minutes',
+            message: 'Your team standup starts at 10:00 AM.',
+            source: 'calendar_service', dedupeKey: 'meeting_standup_today', expiresAt: ''
+        },
+        payment: {
+            userId: 'user_123', eventType: 'payment_failure', channel: 'email',
+            priorityHint: '', title: 'Payment failed',
+            message: 'Your monthly subscription payment of \$9.99 was declined.',
+            source: 'billing_service', dedupeKey: 'payment_fail_jan', expiresAt: ''
+        },
+        duplicate: {
+            userId: 'user_123', eventType: 'direct_message', channel: 'push',
+            priorityHint: 'HIGH', title: 'New message from Alice',
+            message: 'Hey, are you coming to the meeting today?',
+            source: 'messaging_service', dedupeKey: 'dm_alice_123', expiresAt: ''
+        },
+        expired: {
+            userId: 'user_123', eventType: 'reminder', channel: 'push',
+            priorityHint: 'MEDIUM', title: 'Flash sale ending!',
+            message: 'The flash sale ended 1 hour ago.',
+            source: 'promo_service', dedupeKey: '',
+            expiresAt: String(Math.floor(Date.now()/1000) - 3600)
+        }
+    };
+
+    function fillTest(type) {
+        if (type === 'burst') {
+            sendBurst();
+            return;
+        }
+        const d = testData[type];
+        if (!d) return;
+        document.getElementById('userId').value = d.userId;
+        document.getElementById('eventType').value = d.eventType;
+        document.getElementById('channel').value = d.channel;
+        document.getElementById('priorityHint').value = d.priorityHint;
+        document.getElementById('title').value = d.title;
+        document.getElementById('message').value = d.message;
+        document.getElementById('source').value = d.source;
+        document.getElementById('dedupeKey').value = d.dedupeKey;
+        document.getElementById('expiresAt').value = d.expiresAt;
+    }
+
+    async function sendNotification() {
+        const payload = {
+            user_id: document.getElementById('userId').value,
+            event_type: document.getElementById('eventType').value,
+            channel: document.getElementById('channel').value,
+            source: document.getElementById('source').value,
+            title: document.getElementById('title').value,
+            message: document.getElementById('message').value,
+            priority_hint: document.getElementById('priorityHint').value,
+            timestamp: Date.now() / 1000,
+            metadata: {}
+        };
+
+        const dk = document.getElementById('dedupeKey').value;
+        if (dk) payload.dedupe_key = dk;
+
+        const ea = document.getElementById('expiresAt').value;
+        if (ea) payload.expires_at = parseFloat(ea);
+
+        try {
+            const res = await fetch(API + '/v1/notifications/evaluate', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            showResult(data);
+            refreshAll();
+        } catch (e) {
+            showResult({error: e.message});
+        }
+    }
+
+    async function sendBurst() {
+        const results = [];
+        for (let i = 0; i < 5; i++) {
+            const payload = {
+                user_id: 'user_123',
+                event_type: 'friend_activity',
+                channel: 'push',
+                source: 'social_service',
+                title: `Friend update #${i+1}`,
+                message: `Your friend did something interesting (update ${i+1}).`,
+                priority_hint: 'LOW',
+                timestamp: Date.now() / 1000,
+            };
+            try {
+                const res = await fetch(API + '/v1/notifications/evaluate', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                results.push({notification: i+1, decision: data.decision, reason: data.reason_code});
+            } catch(e) {
+                results.push({notification: i+1, error: e.message});
+            }
+        }
+        showResult({burst_test: 'Sent 5 rapid notifications', results: results});
+        refreshAll();
+    }
+
+    function showResult(data) {
+        document.getElementById('resultBox').style.display = 'block';
+        const badge = data.decision ? `<span class="decision-badge ${data.decision}">${data.decision}</span>` : '';
+        document.getElementById('resultContent').innerHTML = badge + '\n' + JSON.stringify(data, null, 2);
+    }
+
+    function clearResult() {
+        document.getElementById('resultBox').style.display = 'none';
+    }
+
+    async function loadMetrics() {
+        try {
+            const res = await fetch(API + '/v1/metrics');
+            const data = await res.json();
+            document.getElementById('totalProcessed').textContent = data.total_processed || 0;
+            document.getElementById('countNow').textContent = (data.decision_breakdown || {}).NOW || 0;
+            document.getElementById('countLater').textContent = (data.decision_breakdown || {}).LATER || 0;
+            document.getElementById('countNever').textContent = (data.decision_breakdown || {}).NEVER || 0;
+            document.getElementById('avgProcessing').textContent = data.avg_processing_time_ms || 0;
+            document.getElementById('uptime').textContent = data.uptime_human || '0';
+            document.getElementById('rulesCount').textContent = (data.rules_count || 0) + ' rules loaded';
+
+            const total = data.total_processed || 1;
+            const bd = data.decision_breakdown || {};
+            const nowP = ((bd.NOW||0)/total*100).toFixed(1);
+            const laterP = ((bd.LATER||0)/total*100).toFixed(1);
+            const neverP = ((bd.NEVER||0)/total*100).toFixed(1);
+
+            document.getElementById('nowBar').style.width = nowP + '%';
+            document.getElementById('nowPct').textContent = nowP + '%';
+            document.getElementById('laterBar').style.width = laterP + '%';
+            document.getElementById('laterPct').textContent = laterP + '%';
+            document.getElementById('neverBar').style.width = neverP + '%';
+            document.getElementById('neverPct').textContent = neverP + '%';
+        } catch(e) { console.error('Metrics error:', e); }
+    }
+
+    async function loadRecentDecisions() {
+        try {
+            const res = await fetch(API + '/v1/decisions?limit=20');
+            const data = await res.json();
+            const tbody = document.getElementById('decisionsTable');
+
+            if (!data.decisions || data.decisions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#64748b;">No decisions yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = data.decisions.map(d => {
+                const t = new Date((d.decided_at||0)*1000).toLocaleTimeString();
+                return `<tr>
+                    <td>${t}</td>
+                    <td>${d.user_id||''}</td>
+                    <td>${d.event_id ? d.event_id.substring(0,8)+'...' : ''}</td>
+                    <td><span class="decision-badge ${d.decision}">${d.decision}</span></td>
+                    <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${d.reason_detail||''}">${d.reason_code||''}</td>
+                    <td>${d.effective_priority||''}</td>
+                    <td>${(d.processing_time_ms||0).toFixed(1)}ms</td>
+                </tr>`;
+            }).join('');
+        } catch(e) { console.error('Decisions error:', e); }
+    }
+
+    function refreshAll() {
+        loadMetrics();
+        loadRecentDecisions();
+    }
+
+    // Auto-refresh every 3 seconds
+    refreshAll();
+    setInterval(refreshAll, 3000);
+</script>
+
+</body>
+</html>

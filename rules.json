@@ -1,0 +1,69 @@
+{
+  "version": "1.0",
+  "description": "Notification routing rules - edit this file to change behavior!",
+  "rules": [
+    {
+      "rule_id": "always_send_security",
+      "name": "Always send security alerts immediately",
+      "description": "Security alerts bypass all other rules",
+      "enabled": true,
+      "priority_order": 1,
+      "conditions": {
+        "event_type": {"in": ["security_alert", "two_factor_code"]}
+      },
+      "action": "FORCE_SEND",
+      "action_params": {
+        "reason": "Security notifications always sent immediately"
+      }
+    },
+    {
+      "rule_id": "upgrade_payment_priority",
+      "name": "Upgrade payment notifications to HIGH priority",
+      "description": "Payment-related notifications should be treated as high priority",
+      "enabled": true,
+      "priority_order": 5,
+      "conditions": {
+        "event_type": {"in": ["payment_failure", "payment_success", "subscription_expiring"]}
+      },
+      "action": "PRIORITY_OVERRIDE",
+      "action_params": {
+        "new_priority": "HIGH",
+        "reason": "Payment notifications elevated to HIGH priority"
+      }
+    },
+    {
+      "rule_id": "suppress_promos_night",
+      "name": "Suppress promotions at night",
+      "description": "Don't send promotional notifications between 10 PM and 7 AM",
+      "enabled": true,
+      "priority_order": 10,
+      "conditions": {
+        "event_type": {"in": ["promotion", "feature_announcement"]},
+        "channel": {"in": ["push", "sms"]}
+      },
+      "time_condition": {
+        "not_between_hours": [7, 22]
+      },
+      "action": "DEFER",
+      "action_params": {
+        "defer_minutes": 480,
+        "reason": "Promotional content deferred to daytime hours"
+      }
+    },
+    {
+      "rule_id": "suppress_excessive_friend_activity",
+      "name": "Limit friend activity on push",
+      "description": "Suppress friend activity push notifications to reduce noise",
+      "enabled": false,
+      "priority_order": 20,
+      "conditions": {
+        "event_type": {"eq": "friend_activity"},
+        "channel": {"eq": "push"}
+      },
+      "action": "SUPPRESS",
+      "action_params": {
+        "reason": "Friend activity push notifications suppressed to reduce noise"
+      }
+    }
+  ]
+}
